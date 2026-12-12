@@ -122,14 +122,63 @@ Các ID và output trên lấy từ report có `traced: true` và đã đối ch
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
-- **Timeline** (giờ, sự kiện, release id): hotfix → gate chặn → override → phát hiện regression → rollback:
-- **Thay đổi trong hotfix** (`diff` với v2):
-- **Nguyên nhân gốc** và chuỗi bằng chứng: trường bị đổi → biểu hiện trong trace (≥ 2 trace id) → check gate hỏng (giá trị so với ngưỡng):
-- **Nếu policy chỉ có ngưỡng tuyệt đối**, lỗi này có bị bắt không? (dẫn số):
-- **Override:** reason, ticket. Override nên được kiểm soát thế nào:
-- **Rollback:** lệnh, thời gian thực hiện, vì sao nhanh hơn rollback code:
-- **Phòng ngừa:** bạn sẽ đổi gì trong policy/quy trình:
-- Link PR có check `eval-gate` đỏ:
+Ticket diễn tập: `INC-20261212-005`. Đây là sự cố giả lập trên mock LLM của lab; thời gian dưới đây là giờ thực hiện, không phải 23h trong tình huống đề bài. Dataset `ds-636b44f986`, 20 ticket được chấm đầy đủ, coverage 100%.
+
+### Timeline (GMT+7, ngày 12/12/2026)
+
+| Thời điểm | Sự kiện | Bằng chứng |
+|---|---|---|
+| Trước 15:52 | `make-fault` sinh v3-hotfix từ production v2; diff chỉ ra temperature 0.2 → 1.3. Mở PR #2, không merge. | [Log make-fault](../../submission/evidence/cp5-make-fault.txt), [diff](../../submission/evidence/cp5-diff.txt) |
+| 15:52:01 | Workflow trên nhánh hotfix thất bại ở bước eval gate; test vẫn pass. | [Run 48954532830](https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability/actions/runs/48954532830), [log CI](../../submission/evidence/cp5-github-actions.txt) |
+| 15:52:05 | FAIL → BLOCKED, `rel-731ac6c1f5`; candidate đăng ký v3, production giữ v2. | [Log BLOCKED](../../submission/evidence/cp5-release-blocked.txt) |
+| 15:53:09 | FAIL + override hợp lệ → OVERRIDE-PROMOTED, `rel-23978cf9f5`; production tạm chuyển v3. | [Log override](../../submission/evidence/cp5-release-override.txt) |
+| Khoảng 15:53:09–15:53:12 | Eval production v3 xác nhận regression, score 63,3333%. | [Report production](../../submission/reports/cp5-production-regression.json), [log quan sát](../../submission/evidence/cp5-production-regression.txt) |
+| 15:53:12 | ROLLBACK → rolled-back, `rel-95c769011b`; production về v2. | [Log rollback](../../submission/evidence/cp5-rollback.txt), [audit](../../release/audit_log.jsonl) |
+
+### Nguyên nhân và tác động
+
+`make-fault` sinh [v3-hotfix.yaml](../../release/bundles/v3-hotfix.yaml), commit message “Tăng độ sáng tạo cho phần summary gửi khách”, digest `sha256:6d9846eb57c8fd3e`. Đối chiếu với v2 (`sha256:dd2bca0bb6da922e`), trường pinned khác duy nhất là `params.temperature`: **0.2 → 1.3**; max_tokens vẫn 256, model/prompt/tool schema giữ nguyên. Do đó lời mô tả “tăng sáng tạo summary” đã làm thay đổi cả kết quả phân loại của cấu hình này, không chỉ summary.
+
+| Metric | v2 baseline | v3 hotfix |
+|---|---|---|
+| Score | 93,3333% | 63,3333% |
+| Category | 90% | 60% |
+| Priority | 95% | 65% |
+| Escalate | 95% | 65% |
+| JSON valid | 100% | 100% |
+| Tool error | 0% | 0% |
+| P95 latency mô phỏng | 1119,6 ms | 1119,6 ms |
+| Cost/item mô phỏng | $0,000086 | $0,000086 |
+
+Nguồn: [baseline lúc block](../../submission/reports/rel-731ac6c1f5-baseline.json), [candidate lúc block](../../submission/reports/rel-731ac6c1f5-candidate.json), [gate lúc block](../../submission/reports/rel-731ac6c1f5-gate.json). Candidate mất 30 điểm phần trăm ở mỗi field và score tổng; số field dự đoán đúng giảm 56/60 → 38/60. Gate tính đủ 5 check: chỉ `score_drop=0.3 > 0.02` hỏng; JSON/tool/latency/cost đều đạt. `json_valid=100%` không có nghĩa nội dung phân loại đúng. Với dữ liệu lần chạy này, temperature cao chưa làm hỏng JSON nhưng đã gây regression nội dung.
+
+Hai chuỗi bằng chứng trace từ lần BLOCKED, lọc version `cand-6d9846eb` và metadata bundle digest tương ứng:
+
+| Ticket | Trace v2 baseline | Trace v3 candidate | Biểu hiện |
+|---|---|---|---|
+| T006 | `2e9b122363bf591878d67d68b2282fc8` | `089246d910a988409670a303dbcc823b` | Yêu cầu hoàn tiền: v2 `hoan_tien/P2/escalate=false` đúng cả ba field; v3 đổi escalate thành true, chuyển cấp thừa. |
+| T025 | `b23319b0032b8d8d1b59fc045f8b1612` | `27d625b408196fc60380f654a92c71f8` | Sai địa chỉ: v2 `sai_dia_chi/P2/escalate=false` đúng cả ba; v3 `hang_hong/P1/escalate=true` sai cả ba. |
+
+Các trace ID/output và kết quả chấm lấy từ report có `traced: true`; cần mở trên Langfuse và chụp ảnh giao diện, chưa có ảnh của hai trace CP5 này. Sau override, production dùng version `v3-6d9846eb`; trace T006 `8b970c8439d2ba0dc25ac13b5f480afb`, T025 `9d7707229e26deb4c5c5acd73b4f3f89` trong report production tái hiện cùng lỗi.
+
+### Policy, override và rollback
+
+Nếu chỉ giữ hai ngưỡng tuyệt đối hiện có trong policy (`json_valid_rate ≥ 0.95`, `tool_error_rate ≤ 0.05`) thì hotfix này **không bị bắt**: JSON 1.0, tool error 0.0. Hai ratio latency/cost cũng bằng 1.0. Check score tương đối mới phát hiện giảm 30 điểm phần trăm; không giả định thêm ngưỡng score tuyệt đối mà policy chưa có.
+
+Override dùng tên được policy cho phép `emergency-promotion-v1`, ticket `INC-20261212-005`, reason: `CP5 simulated sales emergency: temporarily promote reviewed hotfix under INC-20261212-005; monitor and rollback on known regression`. Gate vẫn ghi FAIL, action chuyển thành `override-promoted`, không làm giả kết quả gate thành PASS. Cần giới hạn người được override, lý do/ticket bắt buộc, người duyệt độc lập, thời hạn áp dụng, theo dõi metric và điều kiện rollback cụ thể. Đây là đề xuất kiểm soát vận hành; code lab chỉ thực hiện kiểm tra name/reason/ticket và audit.
+
+```sh
+.venv/bin/python src/run.py release --candidate release/bundles/v3-hotfix.yaml
+.venv/bin/python src/run.py release --candidate release/bundles/v3-hotfix.yaml --override emergency-promotion-v1 --reason "CP5 simulated sales emergency: temporarily promote reviewed hotfix under INC-20261212-005; monitor and rollback on known regression" --ticket INC-20261212-005
+.venv/bin/python src/run.py eval --label production --out submission/reports/cp5-production-regression.json
+.venv/bin/python src/run.py rollback --to-version 2 --reason "CP5: observed score 63.33% versus v2 93.33%; restore known-good immutable v2 bundle" --ticket INC-20261212-005
+```
+
+Rollback đo bằng wall clock của tiến trình CLI: **0,734 giây**, bao gồm khởi động Python và cập nhật nhãn Langfuse. Chỉ cần registry có version đích, bundle v2 nguyên vẹn, reason và ticket; không sửa bundle, không build/deploy lại code và không chạy eval trong bước rollback. Production cuối là v2 với digest gốc `sha256:dd2bca0bb6da922e`. Các dòng audit cũ được giữ nguyên, bổ sung đúng `blocked`, `override-promoted`, `rolled-back`.
+
+Phòng ngừa: review thay đổi decoding như thay đổi hành vi release; giữ eval gate so với baseline, kiểm đủ mẫu/coverage, xem metric từng field và các ticket nhạy cảm; bắt buộc check CI trước merge; giữ registry/version bất biến và diễn tập rollback. Không bỏ qua suy giảm chất lượng chỉ vì JSON còn hợp lệ hoặc cost không tăng.
+
+**PR hotfix:** [PR #2 — không merge](https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability/pull/2). Run `48954532830` được kích hoạt bằng workflow_dispatch, có check run `gate` kết luận failure trên commit `bbf181d`; API check suite ghi liên quan PR #2. Tuy nhiên `gh pr checks` chưa liệt kê check lúc kiểm tra; chưa có ảnh PR check đỏ, nên chưa khẳng định UI PR đã hiện check. Cần chụp PR/Actions và hai trace CP5 trước khi coi bằng chứng giao diện hoàn tất.
 
 ## 7. Bonus (bỏ trống nếu không làm)
 
@@ -150,4 +199,4 @@ Các ID và output trên lấy từ report có `traced: true` và đã đối ch
 
 - Tài liệu đã dùng:
 - Công cụ AI đã dùng, dùng cho phần nào:
-  - OpenAI Codex: hỗ trợ cài đặt TODO CP1, hàm `compute_digest` CP2, cài `decide` CP3, `decide_and_record` CP4, bundle v2 và test biên, chạy kiểm tra, tổng hợp baseline CP2 và hai thử nghiệm CP3 từ report/log sinh bởi CLI. Người nộp cần tự kiểm tra và giải thích code, metric cùng trace.
+  - OpenAI Codex: hỗ trợ cài đặt TODO CP1, hàm `compute_digest` CP2, cài `decide` CP3, `decide_and_record` CP4, bundle v2 và test biên, hỗ trợ chạy diễn tập CP5 và tổng hợp báo cáo sự cố từ diff/report/audit, chạy kiểm tra, tổng hợp baseline CP2 và hai thử nghiệm CP3 từ report/log sinh bởi CLI. Người nộp cần tự kiểm tra và giải thích code, metric cùng trace.

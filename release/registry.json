@@ -18,6 +18,15 @@
       "commit_message": "Clarify escalate and priority rules after T006 false escalation and T012 missed escalation",
       "created_at": "2026-12-12T08:36:27+00:00",
       "langfuse_version": 1
+    },
+    {
+      "version": 3,
+      "digest": "sha256:6d9846eb57c8fd3e",
+      "bundle_path": "release/bundles/v3-hotfix.yaml",
+      "model": "logix-mini",
+      "commit_message": "Tăng độ sáng tạo cho phần summary gửi khách",
+      "created_at": "2026-12-12T08:52:05+00:00",
+      "langfuse_version": 2
     }
   ],
   "labels": {
@@ -37,6 +46,20 @@
       "to": 2,
       "at": "2026-12-12T08:36:31+00:00",
       "reason": "rel-09f9a92dbb: gate PASS"
+    },
+    {
+      "label": "production",
+      "from": 2,
+      "to": 3,
+      "at": "2026-12-12T08:53:09+00:00",
+      "reason": "rel-23978cf9f5: gate FAIL; emergency-promotion-v1: CP5 simulated sales emergency: temporarily promote reviewed hotfix under INC-20261212-005; monitor and rollback on known regression (INC-20261212-005)"
+    },
+    {
+      "label": "production",
+      "from": 3,
+      "to": 2,
+      "at": "2026-12-12T08:53:12+00:00",
+      "reason": "rollback: CP5: observed score 63.33% versus v2 93.33%; restore known-good immutable v2 bundle (INC-20261212-005)"
     }
   ]
 }

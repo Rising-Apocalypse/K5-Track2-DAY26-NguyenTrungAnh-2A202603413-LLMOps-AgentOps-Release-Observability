@@ -1,0 +1,7 @@
+$ .venv/bin/python src/run.py eval --label production --out submission/reports/cp5-production-regression.json
+v3-hotfix.yaml [sha256:6d9846eb57c8fd3e] dataset ds-636b44f986
+  n=20 (chấm 20, coverage 100.0%) | score 63.3% [cat 60.0%, pri 65.0%, esc 65.0%] | json_valid 100.0% | tool_err 0.0% | p95 1120 ms | cost/item $0.000086
+  report: submission/reports/cp5-production-regression.json
+
+Exit code: 0
+Elapsed wall time: 2.344 seconds
