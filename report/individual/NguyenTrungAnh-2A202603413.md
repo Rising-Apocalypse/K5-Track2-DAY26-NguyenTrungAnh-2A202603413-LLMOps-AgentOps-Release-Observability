@@ -159,7 +159,7 @@ Hai chuỗi bằng chứng trace từ lần BLOCKED, lọc version `cand-6d9846e
 | T006 | `2e9b122363bf591878d67d68b2282fc8` | `089246d910a988409670a303dbcc823b` | Yêu cầu hoàn tiền: v2 `hoan_tien/P2/escalate=false` đúng cả ba field; v3 đổi escalate thành true, chuyển cấp thừa. |
 | T025 | `b23319b0032b8d8d1b59fc045f8b1612` | `27d625b408196fc60380f654a92c71f8` | Sai địa chỉ: v2 `sai_dia_chi/P2/escalate=false` đúng cả ba; v3 `hang_hong/P1/escalate=true` sai cả ba. |
 
-Các trace ID/output và kết quả chấm lấy từ report có `traced: true`; cần mở trên Langfuse và chụp ảnh giao diện, chưa có ảnh của hai trace CP5 này. Sau override, production dùng version `v3-6d9846eb`; trace T006 `8b970c8439d2ba0dc25ac13b5f480afb`, T025 `9d7707229e26deb4c5c5acd73b4f3f89` trong report production tái hiện cùng lỗi.
+Các trace ID/output và kết quả chấm lấy từ report có `traced: true`. Chọn T006 và T025 vì v2 đúng cả ba field ở hai ticket này, còn hotfix tạo lỗi mới: T006 chuyển cấp thừa, T025 sai cả loại sự cố, ưu tiên và chuyển cấp. Chúng minh họa regression do thay đổi bundle trên cùng input, không thay thế thống kê toàn bộ 20 ticket. Sau override, production dùng version `v3-6d9846eb`; trace T006 `8b970c8439d2ba0dc25ac13b5f480afb`, T025 `9d7707229e26deb4c5c5acd73b4f3f89` trong report production tái hiện cùng lỗi. Đã có [ảnh production T006](../../submission/evidence/cp5-production-t006.png) và [ảnh production T025](../../submission/evidence/cp5-production-t025.png), khớp hai ID production này. T025 hiển thị `field_accuracy=0.00`; T006 hiển thị `json_valid=1.00`, chỉ xác nhận JSON hợp lệ, còn lỗi escalate được đối chiếu với nhãn chuẩn/report.
 
 ### Policy, override và rollback
 
@@ -178,7 +178,7 @@ Rollback đo bằng wall clock của tiến trình CLI: **0,734 giây**, bao g�
 
 Phòng ngừa: review thay đổi decoding như thay đổi hành vi release; giữ eval gate so với baseline, kiểm đủ mẫu/coverage, xem metric từng field và các ticket nhạy cảm; bắt buộc check CI trước merge; giữ registry/version bất biến và diễn tập rollback. Không bỏ qua suy giảm chất lượng chỉ vì JSON còn hợp lệ hoặc cost không tăng.
 
-**PR hotfix:** [PR #2 — không merge](https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability/pull/2). Run `48954532830` được kích hoạt bằng workflow_dispatch, có check run `gate` kết luận failure trên commit `bbf181d`; API check suite ghi liên quan PR #2. Tuy nhiên `gh pr checks` chưa liệt kê check lúc kiểm tra; chưa có ảnh PR check đỏ, nên chưa khẳng định UI PR đã hiện check. Cần chụp PR/Actions và hai trace CP5 trước khi coi bằng chứng giao diện hoàn tất.
+**PR hotfix:** [PR #2 — không merge](https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability/pull/2). Run `48954532830` được kích hoạt bằng workflow_dispatch, có check run `gate` kết luận failure trên commit `bbf181d`; API check suite ghi liên quan PR #2. Tuy nhiên `gh pr checks` chưa liệt kê check lúc kiểm tra; chưa có ảnh PR check đỏ, nên chưa khẳng định UI PR đã hiện check. Đã có [ảnh danh sách Actions](../../submission/evidence/cp5-actions-failure.png) thể hiện hai run đỏ của nhánh hotfix và run xanh CP4. Ảnh này không phải giao diện Checks của PR; vẫn còn thiếu ảnh PR check đỏ và ảnh lọc theo version candidate.
 
 ## 7. Bonus (bỏ trống nếu không làm)
 
