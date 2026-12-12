@@ -6,7 +6,7 @@
 
 - Họ tên: Nguyễn Trung Anh
 - MSSV (trùng `student.yaml`): `2A202603413`
-- Email: chưa cung cấp.
+- Email: không cung cấp (trường có trong mẫu; tài liệu không nêu yêu cầu bắt buộc riêng).
 - Link repository: https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability
 - Dataset version (in ra khi chạy `eval`): main `ds-636b44f986`; peak `ds-1e8f79304d`.
 - Hệ điều hành / Python: macOS (Darwin), Python 3.15.2 trong `.venv`; CI dùng Python 3.11.
@@ -242,8 +242,8 @@ Kiểm tra cuối: **80 test pass** gồm test công khai và test tự viết; 
 
 ## 9. Tự đánh giá
 
-- Điểm tự chấm theo `RUBRIC.md` (C1–C6, bonus): học viên cần tự điền sau khi đọc lại báo cáo. Test cục bộ không thay thế test ẩn; các phần bằng chứng còn thiếu được liệt kê trong [checklist cuối](../../submission/evidence/submission-review.md).
-- Điều bạn học được nhiều nhất: học viên cần bổ sung nhận xét cá nhân trước khi nộp.
+- Tự đánh giá theo C1–C6 và bonus: đã thực hiện CP1–CP5 và B1/B2, 80 test cục bộ pass; report eval được kiểm tra tái lập. Chưa chốt điểm số vì còn thiếu một số ảnh theo rubric và chưa biết kết quả test ẩn; xem [checklist cuối](../../submission/evidence/submission-review.md). Về mức độ hiểu, tôi hiểu luồng chính nhưng cần ôn code và các trường hợp biên, chưa tự nhận đã giải thích thành thạo mọi phần.
+- Điều tôi học được: toàn bộ nội dung của lab đều mới với tôi, đặc biệt đây là lần đầu tôi biết đến Google ADK. Qua lab, tôi bước đầu hiểu luồng tạo trace, đánh giá một phiên bản, chặn bản lỗi và rollback. Tôi cần tiếp tục đọc lại code và thử các trường hợp biên để hiểu chắc hơn.
 
 ## 10. Tài liệu tham khảo
 

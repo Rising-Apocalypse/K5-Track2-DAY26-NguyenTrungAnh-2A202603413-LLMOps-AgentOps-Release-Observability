@@ -6,7 +6,7 @@ Báo cáo: `report/individual/2A202603413_NguyenTrungAnh.md`.
 
 ## Còn cần học viên hoàn thiện
 
-- Email, điểm tự đánh giá C1–C6/bonus và nhận xét cá nhân trong mục 9.
+- Đã bổ sung nhận xét cá nhân do học viên cung cấp: mọi nội dung đều mới, lần đầu biết Google ADK; hiểu luồng chính và cần ôn code/trường hợp biên. Chưa chốt điểm tự chấm bằng số vì bằng chứng còn thiếu. Email không cung cấp; tài liệu không quy định đây là mục bắt buộc riêng.
 - CP2: ảnh danh sách Langfuse lọc version `v1-417e8368`.
 - CP4: ảnh PR có check xanh vẫn thiếu. PR #1 Checks=0; ảnh Actions Success và log đã có. Chạy lại trên HEAD cuối 21db48c cũng Success (run 48956563041) sau merge nhưng PR vẫn không hiện check; đây là giới hạn bằng chứng cần báo coach.
 - CP5: PR #2 đã có check FAILURE từ sự kiện pull_request, nhưng chưa có ảnh giao diện PR/check đỏ. Mở PR #2 và chụp tab Checks hoặc khung check trong Conversation.
