@@ -1,0 +1,6 @@
+CP2 digest and immutability verification
+v1 digest: sha256:417e8368e80dc27a
+PASS: nested key order, ignored metadata, missing versus null and changes to every pinned field.
+Registered-bundle mutation rejected on temporary copy:
+File /var/folders/wq/gpwtkz3x3pl4bhc0dp7qz5tw0000gn/T/tmpcm5r1kd1/v1.yaml đã bị sửa sau khi đăng ký: digest sha256:f749318531a3be89 khác sha256:417e8368e80dc27a trong registry. Version là bất biến — hoàn tác thay đổi và tạo bundle mới.
+Original release/bundles/v1.yaml was not modified.
