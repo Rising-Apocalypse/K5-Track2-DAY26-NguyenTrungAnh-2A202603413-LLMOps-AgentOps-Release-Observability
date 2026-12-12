@@ -1,0 +1,6 @@
+PASS: ramp test rejects a router that recomputes cohort from current percentage each turn.
+5%: assigned 100 sessions; canary=5
+Ramp to 25%: existing sessions switching cohort=0
+Ramp to 50%: existing sessions switching cohort=0
+Abort: sorted drain list=['ticket-21', 'ticket-55', 'ticket-82', 'ticket-87', 'ticket-99']
+Existing canary sessions keep their cohort; new session after abort=stable.

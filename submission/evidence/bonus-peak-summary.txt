@@ -1,0 +1,7 @@
+Bonus B2: metrics read from the CLI-generated report (not a new eval run).
+Command used: .venv/bin/python src/run.py eval --label production --dataset peak --out submission/reports/bonus-v2-peak.json
+Run: eval-peak-bf93bef5
+Dataset: ds-1e8f79304d
+Version: v2-dd2bca0b
+Traced: True
+n=20 (chấm 20, coverage 100.0%) | score 83.3% [cat 85.0%, pri 80.0%, esc 85.0%] | json_valid 95.0% | tool_err 0.0% | p95 1133 ms | cost/item $0.000086

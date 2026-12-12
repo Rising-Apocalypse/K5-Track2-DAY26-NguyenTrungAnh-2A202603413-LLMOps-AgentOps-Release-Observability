@@ -1,0 +1,5 @@
+PASS: 13 eval reports replay exactly (metrics and ticket outputs); original reports unchanged; all original evals traced.
+PASS: all registered digests match files; generated hotfix matches student ID; production=v2.
+PASS: five required audit actions, complete schema/evidence, CP4 audit prefix preserved.
+PASS: 9 protected source/policy/data/test files match starting template commit 3008edc.
+PASS: .env is not tracked.

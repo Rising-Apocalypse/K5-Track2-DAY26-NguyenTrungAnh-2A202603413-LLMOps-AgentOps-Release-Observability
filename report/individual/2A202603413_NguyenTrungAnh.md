@@ -1,17 +1,17 @@
-# Báo cáo cá nhân · Day26 Release gate — HoVaTen-MSSV
-
-Đổi tên file theo quy tắc `MSSV_HoTen.md`, ví dụ `20241234_NguyenVanAn.md`.
+# Báo cáo cá nhân · Day26 Release gate — Nguyễn Trung Anh · 2A202603413
 
 > Mọi nhận định phải dẫn bằng chứng của chính bạn: trace id, version/digest, metric trong report, dòng audit. Không đưa key hay dữ liệu cá nhân thật vào báo cáo.
 
 ## 1. Thông tin
 
-- Họ tên:
-- MSSV (trùng `student.yaml`):
-- Email:
-- Link repository:
-- Dataset version (in ra khi chạy `eval`):
-- Hệ điều hành / Python:
+- Họ tên: Nguyễn Trung Anh
+- MSSV (trùng `student.yaml`): `2A202603413`
+- Email: chưa cung cấp.
+- Link repository: https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability
+- Dataset version (in ra khi chạy `eval`): main `ds-636b44f986`; peak `ds-1e8f79304d`.
+- Hệ điều hành / Python: macOS (Darwin), Python 3.15.2 trong `.venv`; CI dùng Python 3.11.
+
+Bộ ticket và hotfix được chọn cố định theo MSSV để mỗi học viên có bằng chứng riêng. Mock LLM deterministic giúp coach chạy lại cùng bundle/ticket và đối chiếu report; không đổi MSSV giữa chừng.
 
 ## 2. CP1 — Trace agent ADK
 
@@ -24,7 +24,7 @@ Các trace bên dưới được ghi nhận ngày 12/12/2026, khoảng 14:49:37�
 | 3 — Pipeline nhiều agent | `68cdaf95246d3ed0c7005c61f7dd482b` | Trace name `research-pipeline`; tags `google-adk`, `multi-agent`; `researcher` chạy 0,91 giây rồi `writer` chạy 0,83 giây, mỗi agent có span `call_llm` riêng; tổng 226 tokens, 1,75 giây. | [Ảnh cây span](../../submission/evidence/cp1-example3-agents.png), [ảnh output pipeline](../../submission/evidence/cp1-pipeline-output.png), [ảnh tên trace](../../submission/evidence/cp1-trace-names.png) |
 | 4 — Phản hồi người dùng | `50e08e9eab29fe21712d5086c95cabfa` | Root span `adk-request` chứa toàn bộ lượt gọi `hello_agent` và tool; score `user-feedback = 1.00` gắn trên cùng trace; 133 tokens, 1,11 giây. Code gửi kiểu `NUMERIC`, comment `The answer was helpful.` | [Ảnh score và cây span](../../submission/evidence/cp1-example4-score.png) |
 
-Pipeline Example 3 nhận chủ đề `The Langfuse platform`. Trong code, `researcher.output_key = "research_facts"` lưu kết quả vào session state; instruction của `writer` chứa `{research_facts}` để đọc lại nội dung đó. Workflow nối `START → researcher → writer`. Output cuối hiển thị trong trace là một câu mô tả Langfuse là nền tảng LLM mã nguồn mở, hỗ trợ debug, theo dõi và đánh giá ứng dụng qua tracing về cost, latency và quality. Ảnh hiện có chứng minh thứ tự chạy và output cuối; chưa có ảnh output riêng của researcher để đối chiếu toàn bộ hai ý đầu vào với câu tóm tắt.
+Pipeline Example 3 nhận chủ đề `The Langfuse platform`. Trong code, `researcher.output_key = "research_facts"` lưu kết quả vào session state; instruction của `writer` chứa `{research_facts}` để đọc lại nội dung đó. Workflow nối `START → researcher → writer`. Output cuối hiển thị trong trace là một câu mô tả Langfuse là nền tảng LLM mã nguồn mở, hỗ trợ debug, theo dõi và đánh giá ứng dụng qua tracing về cost, latency và quality. Đã đọc lại hai observation qua API Langfuse và lưu [output researcher/writer](../../submission/evidence/cp1-pipeline-api.txt). Researcher trả hai ý: nền tảng LLM mã nguồn mở để debug/monitor/evaluate, và tracing cost/latency/quality trong workflow. `state_delta.research_facts` khớp nội dung này; writer gộp đủ hai ý thành một câu, phù hợp yêu cầu. Ảnh pipeline hiện có thể hiện cây span và câu cuối; đối chiếu nội dung chi tiết được bổ sung bằng bản trích API này.
 
 Example 2 dùng `run_async()` ngay bên trong scope `propagate_attributes(...)` để các span được tạo trong cùng luồng thực thi async mang OTel context hiện tại. `run()` là giao diện đồng bộ chạy công việc async qua luồng thực thi khác, có thể làm mất context chứa tên trace, tags và metadata. Bằng chứng của lần chạy này: trace `1a5fa2b310431460cc99743013c91142` có đủ hai tags và `example = named-trace`, còn cột Trace Name hiển thị `hello-agent-request`.
 
@@ -178,12 +178,62 @@ Rollback đo bằng wall clock của tiến trình CLI: **0,734 giây**, bao g�
 
 Phòng ngừa: review thay đổi decoding như thay đổi hành vi release; giữ eval gate so với baseline, kiểm đủ mẫu/coverage, xem metric từng field và các ticket nhạy cảm; bắt buộc check CI trước merge; giữ registry/version bất biến và diễn tập rollback. Không bỏ qua suy giảm chất lượng chỉ vì JSON còn hợp lệ hoặc cost không tăng.
 
-**PR hotfix:** [PR #2 — không merge](https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability/pull/2). Run `48954532830` được kích hoạt bằng workflow_dispatch, có check run `gate` kết luận failure trên commit `bbf181d`; API check suite ghi liên quan PR #2. Tuy nhiên `gh pr checks` chưa liệt kê check lúc kiểm tra; chưa có ảnh PR check đỏ, nên chưa khẳng định UI PR đã hiện check. Đã có [ảnh danh sách Actions](../../submission/evidence/cp5-actions-failure.png) thể hiện hai run đỏ của nhánh hotfix và run xanh CP4. Ảnh này không phải giao diện Checks của PR; vẫn còn thiếu ảnh PR check đỏ và ảnh lọc theo version candidate.
+**PR hotfix:** [PR #2 — không merge](https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability/pull/2). Run `48954532830` được kích hoạt bằng workflow_dispatch, có check run `gate` kết luận failure trên commit `bbf181d`; API check suite ghi liên quan PR #2. Khi rà soát cuối, PR #2 đã có check `gate` với conclusion FAILURE trên HEAD `46ea52e`; [run 48955453714](https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability/actions/runs/48955453714) có event `pull_request`. Đã lưu [log check PR](../../submission/evidence/cp5-pr-check-failure.txt). Trước đó check chưa hiện trong CLI; nay đã xác nhận qua API, nhưng vẫn chưa có ảnh giao diện PR check đỏ. Đã có [ảnh danh sách Actions](../../submission/evidence/cp5-actions-failure.png) thể hiện hai run đỏ của nhánh hotfix và run xanh CP4. Ảnh này không phải giao diện Checks của PR; vẫn còn thiếu ảnh PR check đỏ và ảnh lọc theo version candidate.
 
-## 7. Bonus (bỏ trống nếu không làm)
+## 7. Bonus
 
-- B1 — Canary: test bạn tự viết kiểm tra điều gì; vì sao hash ổn định theo session_id vẫn chưa đủ:
-- B2 — Drift: PSI, mức cảnh báo, metric production trên dữ liệu cao điểm thay đổi thế nào, ngưỡng cảnh báo đề xuất:
+### B1 — Canary giữ cohort theo session
+
+Đã cài `StickyRouter.assign` và `abort` trong [canary.py](../../src/lab/canary.py). Session mới được gán theo bucket hash và tỷ lệ hiện tại, rồi lưu vào `assignments`. Các lượt sau luôn đọc assignment cũ, kể cả sau khi tăng tỷ lệ hoặc abort. `abort()` đánh dấu dừng, đặt tỷ lệ về 0 và trả danh sách session canary đang mở đã sắp xếp để bên vận hành drain. `end_session()` giải phóng assignment khi ticket đóng. Không xóa assignment của session canary ngay lúc abort vì sẽ đổi cohort giữa hội thoại.
+
+[Test riêng](../../tests/test_my_canary.py) có 4 test:
+
+- Tăng tỷ lệ 5% → 25% → 50%, rồi giảm 0%/tăng 100%: session đã mở không đổi cohort. Chọn cả session có bucket trong khoảng 5–24 và 25–49 để bắt lỗi xét lại tỷ lệ mỗi lượt.
+- Bucket đúng bằng tỷ lệ được gán stable (điều kiện là `<`); sau khi đóng session, lượt mở lại được gán theo tỷ lệ mới.
+- Abort trả drain list sắp xếp, bỏ session đã đóng; giữ cohort canary của session đang mở, session mới luôn stable dù đặt tỷ lệ cao lại khi cờ aborted còn bật; drain giảm khi session kết thúc.
+- Lượt tiếp theo của cùng session không được tính lại bucket.
+
+Đã kiểm tra test tăng tỷ lệ thực sự thất bại nếu thay `assign` trong bộ nhớ bằng cách xét bucket theo tỷ lệ ở mỗi lượt, sau đó khôi phục hàm thật. [Log canary](../../submission/evidence/bonus-canary.txt): 100 session giả lập ở tỷ lệ 5% có 5 session canary; tăng lên 25% và 50% làm **0 session cũ đổi cohort**; abort trả 5 session để drain, session mới vào stable. Đây là phép thử router trong bộ nhớ, không phát hành bundle hay tạo audit release mới.
+
+Hash ổn định chỉ đảm bảo bucket không đổi, chưa đảm bảo cohort không đổi: session có bucket 17 ở tỷ lệ 5% là stable nhưng ở tỷ lệ 25% sẽ thành canary nếu tính lại mỗi lượt. Lưu cohort một lần mới bảo đảm yêu cầu sticky. Router của lab lưu cohort trong một tiến trình; triển khai thực tế cần lưu assignment bền vững/chia sẻ giữa các worker và giữ mapping cohort → bundle nhất quán trong thời gian session còn mở.
+
+### B2 — Drift đầu vào
+
+Đã cài `psi` trong [drift.py](../../src/lab/drift.py): lấy hợp key của hai phân bố, category thiếu coi là 0, áp sàn epsilon `1e-4` trước khi tính `(actual - expected) * ln(actual / expected)`. Không tự chuẩn hóa lại sau khi áp sàn, đúng đặc tả. [Test PSI](../../tests/test_my_drift.py) kiểm phân bố giống nhau cho PSI 0, công thức với một thay đổi biết trước, tính đối xứng, category thiếu/giá trị 0 và các mốc phân loại stable/watch/drift.
+
+```sh
+.venv/bin/python src/run.py drift
+.venv/bin/python src/run.py eval --label production --dataset peak --out submission/reports/bonus-v2-peak.json
+```
+
+[Log drift](../../submission/evidence/bonus-drift.txt) cho **PSI = 0,5499594547 → drift**, lớn hơn 0,2:
+
+| Category | Bộ main cá nhân | Toàn bộ peak |
+|---|---|---|
+| giao_tre | 40% | 57,5% |
+| hang_hong | 30% | 5% |
+| sai_dia_chi | 15% | 17,5% |
+| hoan_tien | 10% | 10% |
+| khac | 5% | 10% |
+
+Lệnh `drift` có sẵn so **20 ticket main cá nhân với toàn bộ 40 ticket peak**, dùng category gold. Lệnh eval peak chọn **20 ticket peak theo MSSV**, dataset `ds-1e8f79304d`; do đó không được coi bảng phân bố drift là phân bố của đúng 20 ticket eval peak.
+
+Giữ nguyên production v2, digest `sha256:dd2bca0bb6da922e`, so sánh [baseline v2 main](../../submission/reports/rel-731ac6c1f5-baseline.json) với [report peak](../../submission/reports/bonus-v2-peak.json), mỗi eval 20 mẫu và coverage 100%:
+
+| Metric | Main | Peak |
+|---|---|---|
+| Score | 93,3333% | 83,3333% |
+| Category / priority / escalate | 90% / 95% / 95% | 85% / 80% / 85% |
+| JSON valid | 100% | 95% |
+| Tool error | 0% | 0% |
+| P95 latency mô phỏng | 1119,6 ms | 1133,2 ms |
+| Cost/item mô phỏng | $0,000086 | $0,000086 |
+
+Report peak có `traced: true`, version `v2-dd2bca0b` và trace ID từng ticket. [Tóm tắt peak đọc từ report](../../submission/evidence/bonus-peak-summary.txt). Score giảm **10 điểm phần trăm dù bundle không đổi**: tập ticket và phân bố đầu vào khác, nên metric theo tập cũng khác. Trong mock LLM, kết quả cố định theo ticket; dữ liệu peak dùng ticket khác. Không thể chỉ từ PSI kết luận drift là nguyên nhân duy nhất của mức giảm 10 điểm hoặc suy ra quan hệ nhân quả cho hệ thống thực tế.
+
+Đề xuất cảnh báo: PSI < 0,1 là stable; 0,1–0,2 là watch; > 0,2 là drift theo quy ước lab (đúng 0,2 vẫn watch). Trong vận hành, dùng cửa sổ có đủ mẫu, so với baseline cùng mùa/khung giờ, yêu cầu lệch kéo dài qua ít nhất hai cửa sổ trước khi báo động để giảm nhiễu từ mẫu nhỏ. Kết hợp cảnh báo PSI với score/accuracy từng field, JSON valid và coverage; score giảm hơn 2 điểm phần trăm là ngưỡng tham chiếu theo policy lab. Tăng mẫu để xác nhận thay vì tự rollback chỉ do PSI cao. Phân bố gold của lab cần nhãn; hệ thống thật phải tính đến độ trễ gán nhãn hoặc dùng đặc trưng đầu vào quan sát được.
+
+Kiểm tra cuối: **80 test pass** gồm test công khai và test tự viết; [log test](../../submission/evidence/bonus-tests.txt). Kết quả test ẩn do coach chạy, chưa được xác nhận tại đây.
 
 ## 8. Khó khăn và cách xử lý
 
@@ -192,11 +242,11 @@ Phòng ngừa: review thay đổi decoding như thay đổi hành vi release; gi
 
 ## 9. Tự đánh giá
 
-- Điểm tự chấm theo `RUBRIC.md` (C1–C6, bonus):
-- Điều bạn học được nhiều nhất:
+- Điểm tự chấm theo `RUBRIC.md` (C1–C6, bonus): học viên cần tự điền sau khi đọc lại báo cáo. Test cục bộ không thay thế test ẩn; các phần bằng chứng còn thiếu được liệt kê trong [checklist cuối](../../submission/evidence/submission-review.md).
+- Điều bạn học được nhiều nhất: học viên cần bổ sung nhận xét cá nhân trước khi nộp.
 
 ## 10. Tài liệu tham khảo
 
-- Tài liệu đã dùng:
+- Tài liệu đã dùng: README.md, CHECKPOINTS.md, RULES.md, RUBRIC.md, SUBMISSION.md, src/README.md và docstring các hàm trong repo; [Langfuse Google ADK cookbook/integration](https://langfuse.com/integrations/frameworks/google-adk).
 - Công cụ AI đã dùng, dùng cho phần nào:
-  - OpenAI Codex: hỗ trợ cài đặt TODO CP1, hàm `compute_digest` CP2, cài `decide` CP3, `decide_and_record` CP4, bundle v2 và test biên, hỗ trợ chạy diễn tập CP5 và tổng hợp báo cáo sự cố từ diff/report/audit, chạy kiểm tra, tổng hợp baseline CP2 và hai thử nghiệm CP3 từ report/log sinh bởi CLI. Người nộp cần tự kiểm tra và giải thích code, metric cùng trace.
+  - OpenAI Codex: hỗ trợ cài đặt TODO CP1, hàm `compute_digest` CP2, cài `decide` CP3, `decide_and_record` CP4, bundle v2 và test biên, hỗ trợ chạy diễn tập CP5 và tổng hợp báo cáo sự cố từ diff/report/audit, cài canary/PSI và viết test bonus, chạy kiểm tra, tổng hợp baseline CP2 và hai thử nghiệm CP3 từ report/log sinh bởi CLI. Người nộp cần tự kiểm tra và giải thích code, metric cùng trace.

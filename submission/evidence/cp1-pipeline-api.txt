@@ -1,0 +1,10 @@
+CP1 pipeline verified via Langfuse observations v2 API
+Trace ID: 68cdaf95246d3ed0c7005c61f7dd482b
+
+agent_run [researcher]
+* Langfuse is an open-source LLM engineering platform designed to help teams debug, monitor, and evaluate their generative AI applications.
+* It provides comprehensive tracing capabilities to track costs, latency, and quality metrics across complex LLM chains and agent workflows.
+Verified state_delta contains research_facts matching the researcher output.
+
+agent_run [writer]
+Langfuse is a friendly, open-source LLM engineering platform that helps teams debug, monitor, and evaluate their generative AI applications by offering comprehensive tracing for costs, latency, and quality across complex workflows.
