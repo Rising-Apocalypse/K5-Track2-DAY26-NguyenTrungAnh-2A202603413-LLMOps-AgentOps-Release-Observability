@@ -1,0 +1,5 @@
+$ .venv/bin/python src/run.py rollback --to-version 2 --reason CP5: observed score 63.33% versus v2 93.33%; restore known-good immutable v2 bundle --ticket INC-20261212-005
+Đã rollback: production -> v2 (release rel-95c769011b)
+
+Exit code: 0
+Elapsed wall time: 0.734 seconds
