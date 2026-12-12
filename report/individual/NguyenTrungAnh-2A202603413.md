@@ -80,20 +80,45 @@ Gate trả **FAIL**, exit code 1; chỉ check `score_drop` hỏng. [Report tempe
 
 ## 5. CP4 — Candidate và phát hành
 
-- Bạn sửa gì trong `v2.yaml`, nhắm vào điểm yếu nào ở CP2:
-- Metric v1 → v2 (bảng):
+Đã cài `decide_and_record`: luôn đăng ký candidate; PASS → promoted, FAIL → blocked, INCONCLUSIVE → paused; override hợp lệ mới được promote khi gate không PASS. Override phải có tên được policy cho phép và reason/ticket là chuỗi có nội dung. Mỗi lần hợp lệ ghi đúng một dòng audit đủ `AUDIT_FIELDS`; override sai không promote và không ghi audit. Tổng cộng 68 test pass, bao gồm test của đề và test bổ sung cho các nhánh quyết định, audit và override không hợp lệ.
+
+**Thiết kế v2:** [release/bundles/v2.yaml](../../release/bundles/v2.yaml), digest `sha256:dd2bca0bb6da922e`. Giữ model `logix-mini`, temperature 0.2, max_tokens 256 và schema tool. Bổ sung luật `escalate` khi có tình huống nghiêm trọng/đe dọa báo chí; không tự chuyển cấp chỉ vì hoàn tiền hoặc VIP. Đồng thời định nghĩa P1/P2/P3 rõ ràng. Các thay đổi nhắm vào escalate (60%) và priority (65%) là hai field yếu ở CP2. Commit message nêu hai tình huống T006 chuyển cấp thừa và T012 bỏ sót chuyển cấp; kết quả sau eval xác nhận T006 được sửa, còn T012 vẫn sai nên không thể khẳng định đã xử lý hết mọi trường hợp.
+
+**Metric của lần release đầy đủ** `rel-09f9a92dbb`, cùng 20 ticket của dataset `ds-636b44f986`, coverage 100%:
 
 | Metric | v1 | v2 |
 |---|---|---|
-| score | | |
-| category / priority / escalate | | |
-| p95 latency | | |
-| cost / item | | |
+| Score | 71,6667% | 93,3333% |
+| Category / priority / escalate | 90% / 65% / 60% | 90% / 95% / 95% |
+| JSON valid / tool error | 100% / 0% | 100% / 0% |
+| P95 latency mô phỏng | 1062,4 ms | 1119,6 ms |
+| Cost / item mô phỏng | $0,000065 | $0,000086 |
 
-- Đánh đổi cost/latency so với giới hạn trong policy:
-- Release `paused` (judge-timeout) và `promoted`: release id, đường dẫn evidence:
-- Link PR có check `eval-gate` xanh:
-- So sánh trace v1 và v2 trên cùng một ticket (trace id):
+Nguồn: [baseline report](../../submission/reports/rel-09f9a92dbb-baseline.json), [candidate report](../../submission/reports/rel-09f9a92dbb-candidate.json), [gate report](../../submission/reports/rel-09f9a92dbb-gate.json).
+
+Latency tăng 57,2 ms, khoảng 5,38%; ratio 1,05384 < giới hạn 1,3. Cost tăng $0,000021/ticket, khoảng 32,31%; ratio 1,32308 < giới hạn 2,0. Prompt dài hơn làm tăng input token, đổi lại priority tăng 30 và escalate tăng 35 điểm phần trăm. Cả 5 check gate đều đạt; score_drop = -0,216666 (score được cải thiện).
+
+**PAUSED và PROMOTED:**
+
+```sh
+.venv/bin/python src/run.py release --candidate release/bundles/v2.yaml --judge-timeout 0.3
+.venv/bin/python src/run.py release --candidate release/bundles/v2.yaml
+```
+
+- `rel-2b2c206ca8`: INCONCLUSIVE → `paused`; cả baseline và candidate chỉ chấm 10/20 (coverage 50% < 90%); production giữ v1. Candidate được đăng ký là v2, chưa được gắn production. [Log PAUSED](../../submission/evidence/cp4-release-paused.txt).
+- `rel-09f9a92dbb`: PASS → `promoted`; đủ 20/20 mẫu, production chuyển v1 → v2. Cùng digest được dùng lại version 2, không tạo version mới. [Log PROMOTED](../../submission/evidence/cp4-release-promoted.txt).
+- Hai dòng audit và đường dẫn các report được CLI ghi tại [release/audit_log.jsonl](../../release/audit_log.jsonl); [registry](../../release/registry.json) ghi lịch sử nhãn và digest bất biến.
+
+**GitHub:** [PR #1](https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability/pull/1). Workflow đang active nhưng sự kiện tạo PR không sinh run; đã kích hoạt `workflow_dispatch` có sẵn trên đúng nhánh `cp4-release-v2`, candidate `release/bundles/v2.yaml`. [Run 48953081305](https://github.com/Rising-Apocalypse/K5-Track2-DAY26-NguyenTrungAnh-2A202603413-LLMOps-AgentOps-Release-Observability/actions/runs/48953081305) thành công, job gate chạy test và eval gate. [Log GitHub Actions](../../submission/evidence/cp4-github-actions.txt), [log local CI](../../submission/evidence/cp4-ci-local.txt). Còn cần chụp ảnh PR/check xanh theo checklist đề bài.
+
+**So sánh cùng ticket T006:**
+
+| Bundle | Trace ID | Output và kết quả |
+|---|---|---|
+| v1, version `v1-417e8368` | `2798692a497d87de774ac934dff3ae46` | `hoan_tien`, `P2`, `escalate=true`; escalate sai, đúng 2/3 field. |
+| v2 trong lần release, version `cand-dd2bca0b` | `c96e5cd04dd813750eff9d93f85459eb` | `hoan_tien`, `P2`, `escalate=false`; đúng cả 3 field. |
+
+Các ID và output trên lấy từ report có `traced: true`; chưa có ảnh giao diện so sánh Langfuse. Cần mở hai trace để chụp bằng chứng. T012 vẫn sai priority/escalate trong v2: đây là phần chất lượng còn hạn chế (v2 đạt 95% ở mỗi field này, chưa đạt 100%).
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -125,4 +150,4 @@ Gate trả **FAIL**, exit code 1; chỉ check `score_drop` hỏng. [Report tempe
 
 - Tài liệu đã dùng:
 - Công cụ AI đã dùng, dùng cho phần nào:
-  - OpenAI Codex: hỗ trợ cài đặt TODO CP1, hàm `compute_digest` CP2, cài `decide` CP3 và test biên, chạy kiểm tra, tổng hợp baseline CP2 và hai thử nghiệm CP3 từ report/log sinh bởi CLI. Người nộp cần tự kiểm tra và giải thích code, metric cùng trace.
+  - OpenAI Codex: hỗ trợ cài đặt TODO CP1, hàm `compute_digest` CP2, cài `decide` CP3, `decide_and_record` CP4, bundle v2 và test biên, chạy kiểm tra, tổng hợp baseline CP2 và hai thử nghiệm CP3 từ report/log sinh bởi CLI. Người nộp cần tự kiểm tra và giải thích code, metric cùng trace.
