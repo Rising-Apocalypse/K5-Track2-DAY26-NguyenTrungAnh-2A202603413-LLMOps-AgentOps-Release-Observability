@@ -9,10 +9,19 @@
       "commit_message": "v1 baseline production",
       "created_at": "2026-12-12T08:07:34+00:00",
       "langfuse_version": null
+    },
+    {
+      "version": 2,
+      "digest": "sha256:dd2bca0bb6da922e",
+      "bundle_path": "release/bundles/v2.yaml",
+      "model": "logix-mini",
+      "commit_message": "Clarify escalate and priority rules after T006 false escalation and T012 missed escalation",
+      "created_at": "2026-12-12T08:36:27+00:00",
+      "langfuse_version": 1
     }
   ],
   "labels": {
-    "production": 1
+    "production": 2
   },
   "label_history": [
     {
@@ -21,6 +30,13 @@
       "to": 1,
       "at": "2026-12-12T08:07:34+00:00",
       "reason": "bootstrap"
+    },
+    {
+      "label": "production",
+      "from": 1,
+      "to": 2,
+      "at": "2026-12-12T08:36:31+00:00",
+      "reason": "rel-09f9a92dbb: gate PASS"
     }
   ]
 }
